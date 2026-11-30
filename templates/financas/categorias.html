@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block titulo %}Categorias · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Categorias</h1><a class="botao botao-primario" href="{% url 'categoria_nova' %}"><svg class="ic"><use href="#i-somar"/></svg> Nova</a></div>
+<div class="grade grade-2">
+  <section class="cartao"><div class="cartao-cab"><h2>Despesas</h2><a href="{% url 'categoria_nova' %}?tipo=despesa">Adicionar</a></div>
+    <div class="lista">{% for c in despesas %}{% include "financas/_categoria.html" %}{% endfor %}</div></section>
+  <section class="cartao"><div class="cartao-cab"><h2>Receitas</h2><a href="{% url 'categoria_nova' %}?tipo=receita">Adicionar</a></div>
+    <div class="lista">{% for c in receitas %}{% include "financas/_categoria.html" %}{% endfor %}</div></section>
+</div>
+<p class="muito-suave" style="font-size:.8rem;margin-top:14px">Categorias são compartilhadas por toda a família. Desative em vez de excluir para manter o histórico.</p>
+{% endblock %}

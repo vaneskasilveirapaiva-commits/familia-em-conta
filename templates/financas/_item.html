@@ -1,0 +1,20 @@
+{% load brl %}<a class="item" href="{% if l.editavel %}{% url 'lancamento_editar' l.pk %}?next={{ request.get_full_path|urlencode }}{% else %}#{% endif %}">
+  <span class="item-icone" style="--cor: {{ l.categoria.cor|default:'#8D99AE' }}">{{ l.categoria.icone|default:'❔' }}</span>
+  <span class="item-corpo">
+    <span class="item-titulo">{{ l.titulo }}</span>
+    <span class="item-sub">
+      {% if mostrar_data %}{{ l.data|date:"d/m" }} ·{% endif %}
+      {% if l.descricao and l.categoria %}{{ l.categoria.nome }}{% endif %}
+      <span class="etiqueta et-{{ l.escopo }}">{{ l.get_escopo_display }}</span>
+      {% if not l.pago %}<span class="etiqueta et-pendente">{% if l.tipo == 'receita' %}a receber{% else %}a pagar{% endif %} {{ l.vencimento|date:"d/m" }}</span>{% endif %}
+      {% if l.forma_pagamento %}<span>{{ l.get_forma_pagamento_display }}</span>{% endif %}
+      {% if l.escopo != 'pessoal' or l.responsavel_id != membro.pk %}<span>{{ l.responsavel.nome }}</span>{% endif %}
+      {% if l.conta_fixa_id %}<span title="Conta fixa">📌</span>{% endif %}
+      {% if l.demo %}<span class="etiqueta et-demo">exemplo</span>{% endif %}
+    </span>
+  </span>
+  <span class="item-valor {% if l.tipo == 'receita' %}receita-cor{% else %}despesa-cor{% endif %}">
+    {% if l.tipo == 'receita' %}+{% else %}−{% endif %}{{ l.valor|brl|cut:"R$ " }}
+    {% if l.escopo == 'compartilhado' and l.valor_visao is not None and l.valor_visao != l.valor %}<small class="suave">sua parte {{ l.valor_visao|brl }}</small>{% endif %}
+  </span>
+</a>

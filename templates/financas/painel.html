@@ -1,0 +1,187 @@
+{% extends "base.html" %}{% load brl static %}
+{% block titulo %}Início · Família em Conta{% endblock %}
+{% block conteudo %}
+{% if tem_demo %}
+<div class="dica dica-alerta" style="margin-bottom:14px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+  <span>🧪 Há <strong>dados fictícios de demonstração</strong> (selo “exemplo”) somados a estes números.</span>
+  {% if membro.is_admin %}<form method="post" action="{% url 'demo_remover' %}" class="inline" data-confirmar="Remover todos os dados de exemplo? Seus dados reais não serão afetados.">{% csrf_token %}<button class="botao botao-p" type="submit">Remover exemplos</button></form>{% endif %}
+</div>
+{% endif %}
+
+<div class="cabecalho">
+  <div style="margin-right:auto">
+    <div class="saudacao">Olá, {{ membro.nome }}</div>
+    <h1>{% if visao == 'familia' %}{{ familia_atual.nome }}{% else %}Minhas finanças{% endif %}</h1>
+  </div>
+  <div class="acoes">
+    {% include "financas/_visao.html" %}
+    {% with extra="visao="|add:visao %}{% include "financas/_seletor_mes.html" %}{% endwith %}
+  </div>
+</div>
+
+<a class="botao botao-primario botao-grande so-celular" style="margin-bottom:14px" href="{% url 'lancamento_novo' %}?next={{ request.get_full_path|urlencode }}"><svg class="ic"><use href="#i-somar"/></svg> Lançamento rápido</a>
+
+<section class="destaque-saldo {% if resumo.disponivel < 0 %}negativo{% endif %}" aria-labelledby="titulo-disponivel">
+  <div class="destaque-topo">
+    <div>
+      <h2 id="titulo-disponivel">{% if mes.eh_passado %}Quanto sobrou em {{ mes.nome }}{% else %}Quanto ainda {% if visao == 'familia' %}podemos{% else %}posso{% endif %} gastar este mês?{% endif %}</h2>
+      <strong class="destaque-valor num" data-teste="disponivel">{{ resumo.disponivel|brl }}</strong>
+      {% if resumo.por_dia and mes.eh_atual %}<div class="destaque-sub">cerca de {{ resumo.por_dia|brl }} por dia até {{ mes.ultimo_dia|date:"d/m" }}</div>{% endif %}
+      {% if resumo.disponivel < 0 %}<div class="destaque-sub">⚠️ Os compromissos do mês passam do que já entrou.</div>{% endif %}
+    </div>
+  </div>
+  <details class="composicao">
+    <summary><svg class="ic"><use href="#i-info"/></svg> Como este valor é calculado</summary>
+    <table>
+      <tr><td>Receitas já recebidas no mês</td><td class="num">{{ resumo.receitas_recebidas|brl }}</td></tr>
+      <tr><td>− Despesas já pagas no mês</td><td class="num">{{ resumo.despesas_pagas|brl }}</td></tr>
+      <tr class="sub"><td>= Saldo calculado pelos lançamentos</td><td class="num">{{ resumo.saldo_calculado|brl }}</td></tr>
+      <tr><td>− Contas e compras ainda a pagar até {{ mes.ultimo_dia|date:"d/m" }}{% if resumo.qtd_a_pagar %} ({{ resumo.qtd_a_pagar }}){% endif %}</td><td class="num">{{ resumo.a_pagar|brl }}</td></tr>
+      <tr class="total"><td>= Saldo projetado</td><td class="num">{{ resumo.disponivel|brl }}</td></tr>
+    </table>
+    <p>Este é um <strong>cálculo a partir dos lançamentos</strong>, não o saldo do seu banco.
+      {% if resumo.a_receber %}Receitas previstas ainda não recebidas ({{ resumo.a_receber|brl }}) <strong>não</strong> estão incluídas.{% endif %}
+      {% if resumo.cartao_proximos_meses %}Compras no cartão que vencem nos próximos meses ({{ resumo.cartao_proximos_meses|brl }}) entram na projeção do mês do vencimento.{% endif %}
+    </p>
+  </details>
+</section>
+
+<section class="indicadores" aria-label="Resumo do mês">
+  <div class="indicador ind-receita">
+    <small><i></i>Receitas do mês</small>
+    <strong data-teste="receitas">{{ resumo.receitas_recebidas|brl }}</strong>
+    <div class="detalhe">{% if resumo.a_receber %}+ {{ resumo.a_receber|brl }} a receber{% else %}recebidas{% endif %}</div>
+  </div>
+  <div class="indicador ind-despesa">
+    <small><i></i>Despesas do mês</small>
+    <strong data-teste="despesas">{{ resumo.despesas_mes|brl }}</strong>
+    <div class="detalhe">{% if resumo.despesas_a_pagar_do_mes %}{{ resumo.despesas_a_pagar_do_mes|brl }} ainda a pagar{% else %}compras do mês{% endif %}</div>
+  </div>
+  <div class="indicador ind-saldo">
+    <small><i></i>Saldo atual (calculado)</small>
+    <strong class="{% if resumo.saldo_calculado < 0 %}despesa-cor{% endif %}" data-teste="saldo-calculado">{{ resumo.saldo_calculado|brl }}</strong>
+    <div class="detalhe">recebido − pago no mês</div>
+  </div>
+  <a class="indicador ind-banco" href="{% url 'carteiras' %}">
+    <small><i></i>Saldo em contas (informado)</small>
+    {% if resumo.saldo_informado is not None %}
+      <strong>{{ resumo.saldo_informado|brl }}</strong>
+      <div class="detalhe">conferido {% if resumo.saldo_informado_em %}em {{ resumo.saldo_informado_em|date:"d/m" }}{% endif %} · após contas: {{ resumo.saldo_informado_apos_compromissos|brl }}</div>
+    {% else %}
+      <strong class="muito-suave">—</strong><div class="detalhe">Informe o saldo do banco</div>
+    {% endif %}
+  </a>
+  <a class="indicador ind-alerta" href="{% url 'contas' %}?mes={{ mes }}">
+    <small><i></i>Contas pendentes</small>
+    <strong data-teste="pendentes">{{ resumo.a_pagar|brl }}</strong>
+    <div class="detalhe">{{ resumo.qtd_a_pagar }} a pagar</div>
+  </a>
+  <a class="indicador ind-vencida" href="{% url 'contas' %}?mes={{ mes }}">
+    <small><i></i>Contas vencidas</small>
+    <strong class="{% if resumo.a_pagar_vencido %}despesa-cor{% endif %}" data-teste="vencidas">{{ resumo.a_pagar_vencido|brl }}</strong>
+    <div class="detalhe">{% if resumo.qtd_vencidas %}{{ resumo.qtd_vencidas }} vencida{{ resumo.qtd_vencidas|pluralize }}{% else %}nenhuma{% endif %}</div>
+  </a>
+  {% if mostrar_orc %}
+  <a class="indicador" href="{% url 'orcamento' %}?mes={{ mes }}">
+    <small>Orçamento utilizado</small>
+    {% if pct_orc is not None %}
+      <strong class="{% if pct_orc >= 100 %}despesa-cor{% elif pct_orc >= 80 %}alerta-cor{% endif %}">{{ pct_orc }}%</strong>
+      <div class="barra mini {% if pct_orc >= 100 %}estourado{% elif pct_orc >= 80 %}alerta{% endif %}"><span style="width: {% if pct_orc > 100 %}100{% else %}{{ pct_orc }}{% endif %}%"></span></div>
+      <div class="detalhe">{{ usado_orc|brl }} de {{ limite_orc|brl }}</div>
+    {% else %}<strong class="muito-suave">—</strong><div class="detalhe">Defina limites</div>{% endif %}
+  </a>
+  {% endif %}
+</section>
+
+<div class="grade grade-painel">
+  <div class="grade">
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Contas a pagar</h2><a href="{% url 'contas' %}?mes={{ mes }}">Ver todas</a></div>
+      {% if a_pagar %}
+      <div class="lista">
+        {% for c in a_pagar %}
+        <div class="item">
+          <span class="item-icone" style="--cor: {{ c.cor }}">{{ c.icone }}</span>
+          <span class="item-corpo">
+            <span class="item-titulo">{{ c.nome }}</span>
+            <span class="item-sub"><span class="etiqueta et-{{ c.situacao }}">{{ c.situacao_texto }}</span>{% if c.responsavel %}<span>{{ c.responsavel.nome }}</span>{% endif %}</span>
+          </span>
+          <span class="item-valor">{{ c.valor|brl }}
+            {% if c.ocorrencia %}<a class="botao botao-p" style="margin-top:4px" href="{% url 'ocorrencia_pagar' c.ocorrencia.pk %}?next={{ request.get_full_path|urlencode }}">Pagar</a>
+            {% else %}<a class="botao botao-p" style="margin-top:4px" href="{% url 'lancamento_quitar' c.lancamento.pk %}?next={{ request.get_full_path|urlencode }}">Pagar</a>{% endif %}
+          </span>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+        <div class="vazio"><span class="emoji">✅</span>Nada pendente até o fim do mês.<div class="mt"><a class="botao" href="{% url 'conta_nova' %}">Cadastrar conta fixa</a></div></div>
+      {% endif %}
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Gastos por categoria</h2><a href="{% url 'relatorios' %}?ano={{ mes.ano }}&mes={{ mes.mes }}">Relatórios</a></div>
+      {% if top_categorias %}
+      <div class="grade-2" style="align-items:center">
+        <div class="grafico-rosca"><canvas id="grafico-categorias" aria-label="Despesas por categoria"></canvas></div>
+        <div class="cat-barras">
+          {% for c in top_categorias %}
+          <div class="cat" style="--cor: {{ c.cor }}"><span class="cat-emoji">{{ c.icone }}</span>
+            <div><div class="cat-nome"><span>{{ c.nome }}</span><span class="num">{{ c.total|brl }}</span></div><div class="barra"><span style="width: {{ c.pct }}%"></span></div></div>
+            <small class="num">{{ c.pct }}%</small></div>
+          {% endfor %}
+        </div>
+      </div>
+      {% else %}<div class="vazio"><span class="emoji">🌱</span>Nenhuma despesa neste mês ainda.</div>{% endif %}
+    </section>
+
+    {% if orcamentos %}
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Orçamento: planejado × realizado</h2><a href="{% url 'orcamento' %}?mes={{ mes }}">Ajustar</a></div>
+      {% for o in orcamentos %}{% include "financas/_orc_item.html" %}{% endfor %}
+    </section>
+    {% endif %}
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Últimos lançamentos</h2><a href="{% url 'lancamentos' %}?mes={{ mes }}">Ver todos</a></div>
+      {% if ultimos %}
+        <div class="lista">{% for l in ultimos %}{% include "financas/_item.html" with mostrar_data=True %}{% endfor %}</div>
+      {% else %}
+        <div class="vazio"><span class="emoji">✍️</span>Registre sua primeira despesa ou receita.<div class="mt"><a class="botao botao-primario" href="{% url 'lancamento_novo' %}">Novo lançamento</a></div></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="grade" style="align-content:start">
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Gastos por integrante</h2></div>
+      {% if resumo.por_integrante %}
+      <div class="cat-barras">
+        {% for i in resumo.por_integrante %}
+        <div class="cat" style="--cor: var(--saldo)"><span class="avatar avatar-p">{{ i.membro.inicial }}</span>
+          <div><div class="cat-nome"><span>{{ i.membro.nome }}</span><span class="num">{{ i.total|brl }}</span></div><div class="barra"><span style="width: {{ i.pct }}%"></span></div></div>
+          <small class="num">{{ i.pct }}%</small></div>
+        {% endfor %}
+      </div>
+      <p class="muito-suave" style="font-size:.78rem;margin:8px 0 0">Pelo responsável de cada gasto. Compartilhados são divididos entre os participantes.</p>
+      {% else %}<div class="vazio">Sem despesas no mês.</div>{% endif %}
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Últimos 6 meses</h2></div>
+      <div class="grafico"><canvas id="grafico-evolucao" aria-label="Receitas e despesas por mês"></canvas></div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
+{{ grafico_cat|json_script:"dados-categorias" }}
+{{ grafico_evo|json_script:"dados-evolucao" }}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.Chart) return;
+  FC.rosca("grafico-categorias", JSON.parse(document.getElementById("dados-categorias").textContent));
+  FC.barras("grafico-evolucao", JSON.parse(document.getElementById("dados-evolucao").textContent));
+});
+</script>
+{% endblock %}

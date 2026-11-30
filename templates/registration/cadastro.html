@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Criar conta · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="auth-marca">
+  <img src="{% static 'icons/favicon.svg' %}" alt="">
+  <h1>Criar conta</h1>
+  <p>{% if convite %}Você foi convidado(a) para a <strong>{{ convite.familia.nome }}</strong>.{% else %}Comece em menos de um minuto.{% endif %}</p>
+</div>
+<form method="post" class="cartao formulario" novalidate>
+  {% csrf_token %}
+  {% if convite %}<input type="hidden" name="convite" value="{{ convite.codigo }}">{% endif %}
+  {% for f in form %}{% include "financas/_campo.html" %}{% endfor %}
+  <button class="botao botao-primario botao-grande" type="submit">Criar conta</button>
+</form>
+<div class="auth-rodape">Já tem conta? <a href="{% url 'login' %}{% if convite %}?next=/convite/{{ convite.codigo }}/{% endif %}"><strong>Entrar</strong></a></div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}Orçamento · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Orçamento</h1><div class="acoes">{% include "financas/_seletor_mes.html" %}</div></div>
+<p class="suave" style="margin-top:-8px">Limites mensais que se repetem todo mês. Defina um teto geral e/ou limites por categoria. Alertas em 80% e 100%.</p>
+
+<div class="grade grade-2">
+  {% if pode_familia %}
+  <section class="cartao">
+    <div class="cartao-cab"><h2>👪 Orçamento da família</h2></div>
+    <p class="suave" style="margin-top:-6px;font-size:.85rem">Lançamentos familiares e compartilhados de todos (compartilhados contam uma única vez), pela data da compra.</p>
+    {% include "financas/_orc_total.html" with t=tot_familiar %}
+    {% for o in familiar %}
+      <div style="display:flex;gap:8px;align-items:center"><div style="flex:1">{% include "financas/_orc_item.html" %}</div>
+      {% if membro.is_admin %}<form method="post" action="{% url 'orcamento_excluir' o.orcamento.pk %}" class="inline" data-confirmar="Remover este limite?">{% csrf_token %}<button class="botao botao-icone botao-texto" aria-label="Remover"><svg class="ic"><use href="#i-lixo"/></svg></button></form>{% endif %}</div>
+    {% empty %}<div class="vazio">Nenhum limite familiar definido.</div>{% endfor %}
+    {% if membro.is_admin %}
+      {% include "financas/_orc_form.html" with alvo="familia" %}
+    {% else %}<p class="muito-suave" style="font-size:.8rem">Somente o administrador altera o orçamento familiar.</p>{% endif %}
+  </section>
+  {% endif %}
+
+  <section class="cartao">
+    <div class="cartao-cab"><h2>🙋 Meu orçamento pessoal</h2></div>
+    <p class="suave" style="margin-top:-6px;font-size:.85rem">O que é de sua responsabilidade + sua parte nos compartilhados. Só você vê.</p>
+    {% include "financas/_orc_total.html" with t=tot_pessoal %}
+    {% for o in pessoal %}
+      <div style="display:flex;gap:8px;align-items:center"><div style="flex:1">{% include "financas/_orc_item.html" %}</div>
+      <form method="post" action="{% url 'orcamento_excluir' o.orcamento.pk %}" class="inline" data-confirmar="Remover este limite?">{% csrf_token %}<button class="botao botao-icone botao-texto" aria-label="Remover"><svg class="ic"><use href="#i-lixo"/></svg></button></form></div>
+    {% empty %}<div class="vazio">Nenhum limite pessoal definido.</div>{% endfor %}
+    {% include "financas/_orc_form.html" with alvo="pessoal" %}
+  </section>
+</div>
+{% endblock %}

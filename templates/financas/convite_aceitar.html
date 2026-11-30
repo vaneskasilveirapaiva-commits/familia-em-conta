@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Convite · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cartao cartao-form" style="margin:0 auto">
+  {% if convite.valido %}
+  <h1>Entrar na {{ convite.familia.nome }}</h1>
+  <p class="suave">Você foi convidado(a) como <strong>{{ convite.get_papel_display }}</strong>.</p>
+  {% if membro and membro.familia_id == convite.familia_id %}
+    <div class="dica">Você já faz parte desta família.</div>
+  {% elif not sozinho %}
+    <div class="dica dica-alerta">Você participa do grupo <strong>{{ membro.familia.nome }}</strong> com outras pessoas. Saia dele primeiro (Família → Sair do grupo) para aceitar.</div>
+  {% else %}
+    {% if membro %}<p class="suave" style="font-size:.9rem">Seus lançamentos, contas e orçamentos pessoais vão junto com você. Lançamentos pessoais continuam visíveis só para você.</p>{% endif %}
+    <form method="post">{% csrf_token %}<button class="botao botao-primario botao-grande" type="submit">Aceitar convite</button></form>
+  {% endif %}
+  {% else %}
+  <h1>Convite indisponível</h1>
+  <p class="suave">Este convite expirou, foi cancelado ou já foi usado. Peça um novo link ao administrador da família.</p>
+  {% endif %}
+  <p class="mt"><a href="{% url 'painel' %}">Voltar ao início</a></p>
+</div>
+{% endblock %}

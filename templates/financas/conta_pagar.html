@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}Pagar {{ oc.conta.nome }} · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Pagar {{ oc.conta.nome }}</h1></div>
+<form method="post" class="cartao cartao-form formulario" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{% firstof request.GET.next request.POST.next '' %}">
+  <p class="suave" style="margin:0">Vencimento <strong>{{ oc.vencimento|date:"d/m/Y" }}</strong> · previsto {{ oc.valor_previsto|brl }}</p>
+  <div class="valor-grande campo"><label for="id_valor">Valor pago</label><br><span class="moeda">R$</span>{{ form.valor }}
+    {% for e in form.valor.errors %}<div class="erro">{{ e }}</div>{% endfor %}</div>
+  {% include "financas/_campo.html" with f=form.data %}
+  {% include "financas/_campo.html" with f=form.responsavel %}
+  <div class="linha-campos">
+    {% include "financas/_campo.html" with f=form.forma_pagamento %}
+    {% include "financas/_campo.html" with f=form.conta_financeira %}
+  </div>
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit"><svg class="ic"><use href="#i-check"/></svg> Confirmar pagamento</button></div>
+</form>
+{% endblock %}

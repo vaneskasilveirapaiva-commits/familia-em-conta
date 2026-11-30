@@ -1,0 +1,67 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}Contas fixas · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>Contas fixas</h1>
+  <div class="acoes">
+    {% include "financas/_seletor_mes.html" %}
+    <a class="botao botao-primario" href="{% url 'conta_nova' %}"><svg class="ic"><use href="#i-somar"/></svg> Nova conta</a>
+  </div>
+</div>
+
+<section class="indicadores">
+  <div class="indicador ind-alerta"><small><i></i>Pendentes</small><strong>{{ pendente|brl }}</strong><div class="detalhe">a vencer</div></div>
+  <div class="indicador ind-vencida"><small><i></i>Vencidas</small><strong class="{% if vencido %}despesa-cor{% endif %}">{{ vencido|brl }}</strong><div class="detalhe">{{ qtd_vencidas }} conta{{ qtd_vencidas|pluralize }}</div></div>
+  <div class="indicador ind-receita"><small><i></i>Pagas</small><strong>{{ pago|brl }}</strong><div class="detalhe">{{ qtd_pagas }} de {{ itens|length }}</div></div>
+</section>
+
+<div class="cartao lista" style="padding:4px 16px">
+  {% for i in itens %}
+  <div class="item">
+    <span class="item-icone" style="--cor: {{ i.cor }}">{{ i.icone }}</span>
+    <span class="item-corpo">
+      <span class="item-titulo">{{ i.nome }}</span>
+      <span class="item-sub">
+        <span class="etiqueta et-{{ i.situacao }}">{{ i.situacao_curta }}</span>
+        <span>{% if i.pago %}{{ i.situacao_texto }}{% if i.pago_por %} por {{ i.pago_por.nome }}{% endif %}{% else %}{{ i.situacao_texto }}{% endif %}</span>
+        <span>· vence {{ i.vencimento|date:"d/m/Y" }}</span>
+        <span class="etiqueta et-{{ i.escopo }}">{% if i.escopo == 'pessoal' %}Pessoal{% else %}Familiar{% endif %}</span>
+        {% if i.ocorrencia.conta.frequencia != 1 %}<span>{{ i.ocorrencia.conta.get_frequencia_display }}</span>{% endif %}
+        {% if i.responsavel %}<span>resp.: {{ i.responsavel.nome }}</span>{% endif %}
+        {% if i.ocorrencia.conta.demo %}<span class="etiqueta et-demo">exemplo</span>{% endif %}
+      </span>
+    </span>
+    <span class="item-valor">
+      {% if i.pago %}<span class="receita-cor">{{ i.pago_valor|brl }}</span>{% if i.pago_valor != i.valor %}<small class="suave">previsto {{ i.valor|brl }}</small>{% endif %}{% else %}{{ i.valor|brl }}{% endif %}
+      <span class="acoes" style="justify-content:flex-end;margin-top:4px;gap:4px">
+        {% if i.pago %}
+          <form method="post" action="{% url 'ocorrencia_desfazer' i.ocorrencia.pk %}" class="inline" data-confirmar="Desfazer o pagamento de {{ i.nome }}? O lançamento do pagamento será excluído.">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="botao botao-p botao-texto" type="submit">Desfazer</button></form>
+        {% else %}
+          <a class="botao botao-p botao-primario" href="{% url 'ocorrencia_pagar' i.ocorrencia.pk %}?next={{ request.get_full_path|urlencode }}"><svg class="ic"><use href="#i-check"/></svg> Pagar</a>
+        {% endif %}
+        {% if i.editavel %}<a class="botao botao-p botao-icone" href="{% url 'conta_editar' i.ocorrencia.conta_id %}" aria-label="Editar conta"><svg class="ic"><use href="#i-editar"/></svg></a>{% endif %}
+      </span>
+    </span>
+  </div>
+  {% empty %}
+  <div class="vazio"><span class="emoji">📌</span>Nenhum vencimento em {{ mes.nome }}.<br><small>Cadastre aluguel ou financiamento, condomínio, energia, água, internet, escola, plano de saúde, seguros…</small></div>
+  {% endfor %}
+</div>
+
+{% if outras %}
+<section class="secao">
+  <h2>Sem vencimento neste mês</h2>
+  <div class="cartao lista" style="padding:4px 16px">
+    {% for c in outras %}
+    <a class="item" href="{% if c.criado_por_id == membro.pk or membro.is_admin %}{% url 'conta_editar' c.pk %}{% else %}#{% endif %}">
+      <span class="item-icone">{{ c.categoria.icone|default:'📌' }}</span>
+      <span class="item-corpo"><span class="item-titulo">{{ c.nome }}</span>
+        <span class="item-sub">{{ c.get_frequencia_display }} · dia {{ c.dia_vencimento }}{% if not c.ativa %} · desativada{% elif c.fim and c.fim < mes.primeiro_dia %} · encerrada em {{ c.fim|date:"m/Y" }}{% elif c.inicio > mes.ultimo_dia %} · começa em {{ c.inicio|date:"m/Y" }}{% endif %}</span></span>
+      <span class="item-valor suave">{{ c.valor|brl }}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+<p class="muito-suave" style="font-size:.8rem;margin-top:18px">Os vencimentos são gerados automaticamente (uma única vez por mês de cada conta). Ao pagar, um lançamento de despesa é criado com a data efetiva do pagamento; o valor pode ser ajustado (ex.: conta de luz).</p>
+{% endblock %}

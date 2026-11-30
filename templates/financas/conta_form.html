@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block titulo %}{% if conta %}Editar conta{% else %}Nova conta fixa{% endif %} · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{% if conta %}Editar {{ conta.nome }}{% else %}Nova conta fixa{% endif %}</h1></div>
+<form method="post" class="cartao cartao-form formulario" novalidate>
+  {% csrf_token %}
+  {% include "financas/_campo.html" with f=form.nome %}
+  <div class="linha-campos">
+    {% include "financas/_campo.html" with f=form.valor %}
+    {% include "financas/_campo.html" with f=form.dia_vencimento %}
+  </div>
+  <div class="linha-campos">
+    {% include "financas/_campo.html" with f=form.frequencia %}
+    {% include "financas/_campo.html" with f=form.categoria %}
+  </div>
+  {% if form.escopo.field.choices|length > 1 %}
+  <div class="campo"><span class="rotulo">Tipo</span>
+    <div class="segmentado">{% for r in form.escopo %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    <span class="ajuda">Pessoal: só você vê. Familiar: aparece para quem tem permissão de ver as contas da família.</span>
+  </div>
+  {% else %}<input type="hidden" name="escopo" value="pessoal">{% endif %}
+  {% include "financas/_campo.html" with f=form.responsavel %}
+  <div class="linha-campos">
+    {% include "financas/_campo.html" with f=form.inicio %}
+    {% include "financas/_campo.html" with f=form.fim %}
+  </div>
+  {% include "financas/_campo.html" with f=form.observacao %}
+  {% if form.ativa %}<label class="check">{{ form.ativa }} Conta ativa</label>{% endif %}
+  {% if conta %}<div class="dica">Mudanças no valor ou no dia valem para os vencimentos ainda não pagos a partir deste mês. Os já pagos não mudam.</div>{% endif %}
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit">Salvar</button><a class="botao botao-grande" href="{% url 'contas' %}">Cancelar</a></div>
+</form>
+{% if conta %}
+<form method="post" action="{% url 'conta_excluir' conta.pk %}" class="cartao-form mt" data-confirmar="Excluir a conta {{ conta.nome }}? Os pagamentos já registrados continuam nos lançamentos.">
+  {% csrf_token %}<button class="botao botao-perigo botao-p" type="submit"><svg class="ic"><use href="#i-lixo"/></svg> Excluir conta</button>
+  <small class="suave"> Para pausar sem perder o histórico, desmarque “Conta ativa”.</small>
+</form>
+{% endif %}
+{% endblock %}

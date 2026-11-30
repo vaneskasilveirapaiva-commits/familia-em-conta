@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}Bancos e cartões · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Bancos e cartões</h1><a class="botao botao-primario" href="{% url 'carteira_nova' %}"><svg class="ic"><use href="#i-somar"/></svg> Adicionar</a></div>
+<div class="dica" style="margin-bottom:14px">O <strong>saldo informado</strong> é o valor que você confere no aplicativo do banco e digita aqui. Ele não é calculado pelos lançamentos e não muda sozinho: atualize quando quiser.</div>
+<section class="indicadores">
+  <div class="indicador ind-saldo"><small><i></i>Minhas contas</small><strong>{{ total_meus|brl }}</strong><div class="detalhe">saldo informado</div></div>
+  {% if membro.pode_ver_familia or membro.is_admin %}<div class="indicador ind-saldo"><small><i></i>Contas da família</small><strong>{{ total_familia|brl }}</strong><div class="detalhe">saldo informado</div></div>{% endif %}
+</section>
+<div class="grade grade-2">
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Contas e carteira</h2></div>
+    {% for c in bancos %}
+    <div class="orc-item">
+      <div class="orc-linha">
+        <strong>{{ c.nome }} {% if not c.ativa %}<span class="etiqueta">inativa</span>{% endif %}{% if c.demo %}<span class="etiqueta et-demo">exemplo</span>{% endif %}</strong>
+        <span class="num"><strong>{% if c.saldo_informado is not None %}{{ c.saldo_informado|brl }}{% else %}—{% endif %}</strong></span>
+      </div>
+      <div class="item-sub">{{ c.get_tipo_display }} · <span class="etiqueta et-{{ c.escopo }}">{{ c.get_escopo_display }}</span> · {{ c.dono.nome }}{% if c.saldo_em %} · conferido em {{ c.saldo_em|date:"d/m/Y" }}{% endif %}</div>
+      {% if c.dono_id == membro.pk %}
+      <form method="post" action="{% url 'carteira_saldo' c.pk %}" class="codigo-convite mt">{% csrf_token %}
+        <input type="text" name="saldo" inputmode="decimal" class="campo-valor" placeholder="Novo saldo (ex.: 1.250,00)" aria-label="Novo saldo de {{ c.nome }}">
+        <button class="botao" type="submit">Atualizar</button>
+        <a class="botao botao-icone" href="{% url 'carteira_editar' c.pk %}" aria-label="Editar"><svg class="ic"><use href="#i-editar"/></svg></a>
+      </form>
+      {% endif %}
+    </div>
+    {% empty %}<div class="vazio">Nenhuma conta cadastrada.</div>{% endfor %}
+  </section>
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Cartões de crédito</h2></div>
+    {% for c in cartoes %}
+    <a class="item" href="{% if c.dono_id == membro.pk %}{% url 'carteira_editar' c.pk %}{% else %}#{% endif %}">
+      <span class="item-icone">💳</span>
+      <span class="item-corpo"><span class="item-titulo">{{ c.nome }}</span>
+        <span class="item-sub">{% if c.dia_vencimento_fatura %}fatura vence dia {{ c.dia_vencimento_fatura }}{% else %}sem dia de vencimento{% endif %} · <span class="etiqueta et-{{ c.escopo }}">{{ c.get_escopo_display }}</span> · {{ c.dono.nome }}{% if c.demo %} <span class="etiqueta et-demo">exemplo</span>{% endif %}</span></span>
+    </a>
+    {% empty %}<div class="vazio">Nenhum cartão cadastrado.</div>{% endfor %}
+    <p class="muito-suave" style="font-size:.8rem">Compras no cartão ficam como “a pagar” até o vencimento da fatura. O controle completo de faturas fica para uma próxima versão.</p>
+  </section>
+</div>
+{% endblock %}

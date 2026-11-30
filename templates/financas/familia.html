@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block titulo %}Família · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{{ familia_atual.nome }}</h1>
+  {% if membro.is_admin %}<span class="etiqueta et-pessoal">Você é administrador(a)</span>{% endif %}</div>
+
+<div class="grade grade-2">
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Membros</h2><small>{{ membros|length }}</small></div>
+    {% for m in membros %}
+    <div class="membro">
+      <span class="avatar">{{ m.inicial }}</span>
+      <div style="flex:1;min-width:0">
+        <strong>{{ m.nome }}{% if m.pk == membro.pk %} (você){% endif %}</strong>
+        <div class="item-sub">{{ m.get_papel_display }} · {{ m.usuario.email }}</div>
+        {% if not m.is_admin %}
+        <div class="permissoes">
+          {% if m.pode_ver_familia %}<span class="etiqueta">vê família</span>{% endif %}
+          {% if m.pode_lancar_familia %}<span class="etiqueta">lança p/ família</span>{% endif %}
+          {% if m.pode_ver_orcamento %}<span class="etiqueta">vê orçamento</span>{% endif %}
+          {% if m.pode_ver_contas %}<span class="etiqueta">vê contas</span>{% endif %}
+          {% if not m.pode_ver_familia and not m.pode_lancar_familia and not m.pode_ver_orcamento and not m.pode_ver_contas %}<span class="etiqueta">só dados pessoais</span>{% endif %}
+        </div>
+        {% endif %}
+      </div>
+      {% if membro.is_admin %}<a class="botao botao-p" href="{% url 'membro_editar' m.pk %}">Permissões</a>{% endif %}
+    </div>
+    {% endfor %}
+    {% if not sozinho %}
+    <form method="post" action="{% url 'familia_sair' %}" class="mt" data-confirmar="Sair do grupo {{ familia_atual.nome }}? Você leva só seus registros pessoais; os familiares ficam com o grupo.">
+      {% csrf_token %}<button class="botao botao-perigo botao-p" type="submit"><svg class="ic"><use href="#i-sair"/></svg> Sair do grupo</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <div class="grade" style="align-content:start">
+    {% if membro.is_admin %}
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Convidar familiar</h2></div>
+      <form method="post" action="{% url 'convite_criar' %}" class="formulario">
+        {% csrf_token %}
+        <div class="linha-campos">
+          <div class="campo"><label for="id_para">Para quem</label>{{ convite_form.para }}</div>
+          <div class="campo"><label for="id_papel">Perfil</label>{{ convite_form.papel }}</div>
+        </div>
+        <button class="botao botao-primario" type="submit"><svg class="ic"><use href="#i-somar"/></svg> Gerar link de convite</button>
+      </form>
+      {% if convites %}
+      <h3 class="mt">Convites ativos</h3>
+      {% for c in convites %}
+      {% with link=request.scheme|add:"://"|add:request.get_host|add:"/convite/"|add:c.codigo|add:"/" %}
+      <div class="orc-item">
+        <div class="orc-linha"><strong>{{ c.para|default:"Convite" }} · {{ c.get_papel_display }}</strong><small class="suave">expira {{ c.expira_em|date:"d/m/Y" }}</small></div>
+        <div class="codigo-convite">
+          <input type="text" value="{{ link }}" readonly aria-label="Link do convite" onclick="this.select()">
+          <button type="button" class="botao botao-icone" data-copiar="{{ link }}" aria-label="Copiar link"><svg class="ic"><use href="#i-copiar"/></svg></button>
+          <button type="button" class="botao botao-icone" data-compartilhar="{{ link }}" data-texto="Entre na {{ familia_atual.nome }} no Família em Conta" aria-label="Compartilhar"><svg class="ic"><use href="#i-compartilhar"/></svg></button>
+          <form method="post" action="{% url 'convite_revogar' c.pk %}" class="inline">{% csrf_token %}<button class="botao botao-icone botao-perigo" aria-label="Cancelar convite"><svg class="ic"><use href="#i-lixo"/></svg></button></form>
+        </div>
+      </div>
+      {% endwith %}
+      {% endfor %}
+      {% endif %}
+      <p class="muito-suave" style="font-size:.8rem">Cada link vale para uma pessoa por 7 dias. Envie pelo WhatsApp ou e-mail.</p>
+    </section>
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Nome do grupo</h2></div>
+      <form method="post" action="{% url 'familia_renomear' %}" class="codigo-convite">{% csrf_token %}{{ familia_form.nome }}<button class="botao" type="submit">Salvar</button></form>
+    </section>
+    {% endif %}
+
+    {% if sozinho %}
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Recebeu um convite?</h2></div>
+      <p class="suave" style="margin-top:-6px;font-size:.88rem">Cole o link ou código para entrar na família de alguém. Seus registros vão junto.</p>
+      <form method="post" action="{% url 'convite_usar_codigo' %}" class="codigo-convite">{% csrf_token %}{{ codigo_form.codigo }}<button class="botao" type="submit">Entrar</button></form>
+    </section>
+    {% endif %}
+
+    {% if membro.is_admin %}
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Dados de demonstração</h2></div>
+      {% if tem_demo %}
+        <p class="suave" style="margin-top:-6px;font-size:.88rem">Há dados fictícios (selo <span class="etiqueta et-demo">exemplo</span>) misturados aos números. Remova antes de começar o uso real.</p>
+        <form method="post" action="{% url 'demo_remover' %}" data-confirmar="Remover todos os dados de exemplo? Seus dados reais não serão afetados.">{% csrf_token %}<button class="botao botao-perigo" type="submit">Remover dados de exemplo</button></form>
+      {% elif familia_vazia %}
+        <p class="suave" style="margin-top:-6px;font-size:.88rem">Quer ver o app funcionando antes de lançar seus dados? Carregue exemplos fictícios; eles ficam marcados e podem ser removidos depois.</p>
+        <form method="post" action="{% url 'demo_carregar' %}">{% csrf_token %}<button class="botao" type="submit">Carregar dados de exemplo</button></form>
+      {% else %}
+        <p class="muito-suave" style="font-size:.85rem;margin:0">Nenhum dado de exemplo na família.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Como funciona a privacidade</h2></div>
+      <ul class="suave" style="margin:0;padding-left:18px;font-size:.88rem">
+        <li><strong>Pessoal:</strong> só quem lançou vê. Nem o administrador.</li>
+        <li><strong>Familiar:</strong> despesas e receitas da casa, visíveis para quem tem permissão.</li>
+        <li><strong>Compartilhado:</strong> dividido entre participantes; cada um vê sua parte.</li>
+      </ul>
+    </section>
+
+    {% if historico %}
+    <section class="cartao">
+      <div class="cartao-cab"><h2>Alterações recentes</h2></div>
+      <ul class="historico">
+        {% for h in historico %}<li><strong>{{ h.quando|date:"d/m H:i" }}</strong> · {{ h.membro.nome|default:"—" }}: {{ h.resumo }}{% if h.detalhes %}<pre>{{ h.detalhes }}</pre>{% endif %}</li>{% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

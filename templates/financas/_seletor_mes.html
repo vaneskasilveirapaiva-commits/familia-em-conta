@@ -1,0 +1,5 @@
+<div class="seletor-mes" aria-label="Mês">
+  <a href="?mes={{ mes.anterior }}{% if extra %}&{{ extra }}{% endif %}" aria-label="Mês anterior"><svg class="ic"><use href="#i-esq"/></svg></a>
+  <span>{{ mes.nome }}</span>
+  <a href="?mes={{ mes.proximo }}{% if extra %}&{{ extra }}{% endif %}" aria-label="Próximo mês"><svg class="ic"><use href="#i-dir"/></svg></a>
+</div>

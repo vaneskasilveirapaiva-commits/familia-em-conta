@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Excluir conta · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Excluir minha conta</h1></div>
+<div class="cartao cartao-form formulario">
+  {% if ultimo_admin %}
+    <div class="dica dica-alerta">Você é o único administrador de <strong>{{ familia_atual.nome }}</strong>. Antes de excluir sua conta, promova outro membro a administrador em <a href="{% url 'familia' %}">Família</a>.</div>
+  {% else %}
+  <div class="dica dica-alerta">
+    <strong>O que acontece:</strong>
+    <ul style="margin:6px 0 0;padding-left:18px">
+      <li>Seu acesso, seus lançamentos, contas e orçamentos <strong>pessoais</strong> são apagados definitivamente.</li>
+      {% if sozinho %}<li>Como você é o único membro, o grupo {{ familia_atual.nome }} e todos os seus dados também são apagados.</li>
+      {% else %}<li>Lançamentos e contas <strong>familiares</strong> continuam com a família (sem perder o histórico da casa).</li>{% endif %}
+    </ul>
+    <p style="margin:8px 0 0">Dica: antes, <a href="{% url 'exportar_meus_dados' %}">baixe uma cópia dos seus dados</a>.</p>
+  </div>
+  <form method="post" class="formulario">
+    {% csrf_token %}
+    {% include "financas/_campo.html" with f=form.senha %}
+    <label class="check">{{ form.confirmo }} {{ form.confirmo.label }}</label>
+    {% for e in form.confirmo.errors %}<div class="erro">Marque a confirmação.</div>{% endfor %}
+    <div class="form-rodape"><button class="botao botao-perigo botao-grande" type="submit">Excluir definitivamente</button><a class="botao botao-grande" href="{% url 'perfil' %}">Cancelar</a></div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

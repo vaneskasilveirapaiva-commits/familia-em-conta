@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load static %}
+{% block titulo %}Entrar · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="auth-marca">
+  <img src="{% static 'icons/favicon.svg' %}" alt="">
+  <h1>Família em Conta</h1>
+  <p>As finanças da casa, organizadas e tranquilas.</p>
+</div>
+<form method="post" class="cartao formulario">
+  {% csrf_token %}
+  {% for e in form.non_field_errors %}<div class="aviso aviso-error">{% if "Muitas" in e %}{{ e }}{% else %}E-mail ou senha incorretos.{% endif %}</div>{% endfor %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% include "financas/_campo.html" with f=form.username %}
+  {% include "financas/_campo.html" with f=form.password %}
+  <button class="botao botao-primario botao-grande" type="submit">Entrar</button>
+</form>
+<div class="auth-rodape">Ainda não tem conta? <a href="{% url 'cadastro' %}"><strong>Criar conta grátis</strong></a></div>
+<p class="auth-rodape muito-suave" style="font-size:.8rem">Esqueceu a senha? Peça ao administrador da sua família para redefinir.</p>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% if membro.pode_ver_familia or membro.is_admin %}
+<div class="alternador" role="tablist" aria-label="Visão">
+  <a href="?mes={{ mes }}&visao=pessoal" class="{% if visao == 'pessoal' %}ativo{% endif %}">Eu</a>
+  <a href="?mes={{ mes }}&visao=familia" class="{% if visao == 'familia' %}ativo{% endif %}">Família</a>
+</div>
+{% endif %}

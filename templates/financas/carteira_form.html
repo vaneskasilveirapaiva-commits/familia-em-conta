@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Conta ou cartão · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{% if obj %}Editar {{ obj.nome }}{% else %}Nova conta ou cartão{% endif %}</h1></div>
+<form method="post" class="cartao cartao-form formulario" novalidate>
+  {% csrf_token %}
+  {% include "financas/_campo.html" with f=form.nome %}
+  {% include "financas/_campo.html" with f=form.tipo %}
+  {% if form.escopo.field.choices|length > 1 %}
+  <div class="campo"><span class="rotulo">De quem é?</span><div class="segmentado">{% for r in form.escopo %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+    <span class="ajuda">Familiar: o saldo aparece na visão Família para quem tem permissão.</span></div>
+  {% else %}<input type="hidden" name="escopo" value="pessoal">{% endif %}
+  <div id="campos-banco" class="linha-campos">
+    {% include "financas/_campo.html" with f=form.saldo_informado %}
+    {% include "financas/_campo.html" with f=form.saldo_em %}
+  </div>
+  <div id="campos-cartao">{% include "financas/_campo.html" with f=form.dia_vencimento_fatura %}</div>
+  {% if form.ativa %}<label class="check">{{ form.ativa }} Ativa</label>{% endif %}
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit">Salvar</button><a class="botao botao-grande" href="{% url 'carteiras' %}">Cancelar</a></div>
+</form>
+{% if obj %}
+<form method="post" action="{% url 'carteira_excluir' obj.pk %}" class="cartao-form mt" data-confirmar="Excluir {{ obj.nome }}? Os lançamentos continuam, sem a conta associada.">{% csrf_token %}<button class="botao botao-perigo botao-p" type="submit">Excluir</button></form>
+{% endif %}
+<script>
+(function () {
+  const tipo = document.getElementById("id_tipo");
+  const f = () => { const c = tipo.value === "cartao"; document.getElementById("campos-banco").hidden = c; document.getElementById("campos-cartao").hidden = !c; };
+  tipo.addEventListener("change", f); f();
+})();
+</script>
+{% endblock %}

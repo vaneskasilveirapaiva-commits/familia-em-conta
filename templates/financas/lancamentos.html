@@ -1,0 +1,44 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}Lançamentos · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>Lançamentos</h1>
+  <div class="acoes">
+    {% include "financas/_seletor_mes.html" %}
+    <a class="botao botao-icone" href="{% url 'exportar' 'xlsx' %}?ano={{ mes.ano }}&mes={{ mes.mes }}" title="Exportar para Excel" aria-label="Exportar para Excel"><svg class="ic"><use href="#i-baixar"/></svg></a>
+  </div>
+</div>
+
+<details class="cartao" {% if filtros_ativos %}open{% endif %}>
+  <summary style="cursor:pointer;font-weight:700;display:flex;gap:8px;align-items:center"><svg class="ic"><use href="#i-filtro"/></svg> Filtrar e buscar {% if filtros_ativos %}<span class="etiqueta et-pessoal">ativo</span>{% endif %}</summary>
+  <form method="get" class="filtros mt">
+    <input type="hidden" name="mes" value="{{ mes }}">
+    <div class="q"><label for="id_q">Buscar</label><input type="search" name="q" id="id_q" value="{{ filtro.data.q|default:'' }}" placeholder="Descrição ou categoria"></div>
+    <div><label for="id_tipo">Tipo</label>{{ filtro.tipo }}</div>
+    <div><label for="id_escopo">Escopo</label>{{ filtro.escopo }}</div>
+    <div><label for="id_categoria">Categoria</label>{{ filtro.categoria }}</div>
+    <div><label for="id_responsavel">Responsável</label>{{ filtro.responsavel }}</div>
+    <div><label for="id_situacao">Situação</label>{{ filtro.situacao }}</div>
+    <div class="acoes"><button class="botao botao-primario" type="submit">Filtrar</button>{% if filtros_ativos %}<a class="botao" href="?mes={{ mes }}">Limpar</a>{% endif %}</div>
+  </form>
+</details>
+
+<div class="resumo-filtro">
+  <span>{{ quantidade }} lançamento{{ quantidade|pluralize }}</span>
+  <span class="receita-cor">Receitas <strong class="num">{{ total_receitas|brl }}</strong></span>
+  <span class="despesa-cor">Despesas <strong class="num">{{ total_despesas|brl }}</strong></span>
+</div>
+
+{% for g in grupos %}
+<section class="grupo-dia">
+  <div class="grupo-dia-cab"><span>{{ g.data|dia_rotulo }}</span><span class="num">{{ g.total|brl_sinal }}</span></div>
+  <div class="cartao lista">
+    {% for l in g.itens %}{% include "financas/_item.html" %}{% endfor %}
+  </div>
+</section>
+{% empty %}
+<div class="cartao vazio mt"><span class="emoji">🗂️</span>Nenhum lançamento {% if filtros_ativos %}com esses filtros{% else %}em {{ mes.nome }}{% endif %}.
+  <div class="mt"><a class="botao botao-primario" href="{% url 'lancamento_novo' %}">Novo lançamento</a></div></div>
+{% endfor %}
+<p class="muito-suave" style="font-size:.8rem;margin-top:18px">Você vê seus lançamentos pessoais e os familiares/compartilhados da família, conforme suas permissões. Lançamentos pessoais de outros membros nunca aparecem aqui.</p>
+{% endblock %}

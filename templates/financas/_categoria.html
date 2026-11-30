@@ -1,0 +1,5 @@
+<a class="item" href="{% url 'categoria_editar' c.pk %}">
+  <span class="item-icone" style="--cor: {{ c.cor }}">{{ c.icone }}</span>
+  <span class="item-corpo"><span class="item-titulo" {% if not c.ativa %}style="opacity:.5"{% endif %}>{{ c.nome }}</span>{% if not c.ativa %}<span class="item-sub">desativada</span>{% endif %}</span>
+  <span style="width:14px;height:14px;border-radius:50%;background:{{ c.cor }}"></span>
+</a>

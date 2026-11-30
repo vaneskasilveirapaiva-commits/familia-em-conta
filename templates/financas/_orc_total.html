@@ -1,0 +1,8 @@
+{% load brl %}{% if t.pct is not None %}
+<table class="tabela" style="margin-bottom:6px">
+  <tr><td>Planejado</td><td class="num">{{ t.limite|brl }}</td></tr>
+  <tr><td>Realizado</td><td class="num">{{ t.usado|brl }}</td></tr>
+  <tr><td>Saldo restante</td><td class="num {% if t.restante < 0 %}despesa-cor{% endif %}"><strong>{{ t.restante|brl }}</strong></td></tr>
+  <tr><td>Consumido</td><td class="num {% if t.pct >= 100 %}despesa-cor{% elif t.pct >= 80 %}alerta-cor{% endif %}"><strong>{{ t.pct }}%</strong></td></tr>
+</table>
+{% endif %}

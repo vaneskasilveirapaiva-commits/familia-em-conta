@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Meu perfil · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Meu perfil</h1></div>
+{% if request.GET.senha == 'ok' %}<div class="aviso">Senha alterada com sucesso.</div><br>{% endif %}
+<form method="post" class="cartao cartao-form formulario">
+  {% csrf_token %}
+  {% include "financas/_campo.html" with f=form.first_name %}
+  {% include "financas/_campo.html" with f=form.apelido %}
+  {% include "financas/_campo.html" with f=form.escopo_padrao %}
+  <div><small class="suave">E-mail de acesso: {{ user.email }}</small></div>
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit">Salvar</button></div>
+</form>
+<div class="cartao cartao-form mt acoes">
+  <a class="botao" href="{% url 'password_change' %}">Alterar senha</a>
+  <button type="button" class="botao" id="instalar-app" hidden>📲 Instalar no celular</button>
+  <form method="post" action="{% url 'logout' %}" class="inline">{% csrf_token %}<button class="botao botao-perigo" type="submit"><svg class="ic"><use href="#i-sair"/></svg> Sair</button></form>
+</div>
+<div class="cartao cartao-form mt">
+  <h2>Meus dados</h2>
+  <p class="suave" style="font-size:.88rem">Baixe uma cópia de tudo o que você pode ver, ou exclua sua conta.</p>
+  <div class="acoes">
+    <a class="botao" href="{% url 'exportar_meus_dados' %}"><svg class="ic"><use href="#i-baixar"/></svg> Baixar meus dados</a>
+    <a class="botao botao-perigo" href="{% url 'excluir_conta' %}">Excluir minha conta</a>
+  </div>
+</div>
+<div class="cartao cartao-form mt dica" style="box-shadow:none;border:0">
+  <strong>Instalar na tela inicial</strong><br>
+  Android (Chrome): menu ⋮ → “Instalar app”.<br>
+  iPhone (Safari): botão Compartilhar → “Adicionar à Tela de Início”.
+</div>
+{% endblock %}

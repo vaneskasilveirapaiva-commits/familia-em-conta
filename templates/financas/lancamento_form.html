@@ -1,0 +1,130 @@
+{% extends "base.html" %}{% load brl %}
+{% block titulo %}{{ titulo }} · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{{ titulo }}</h1>{% if lancamento.demo %}<span class="etiqueta et-demo">exemplo</span>{% endif %}</div>
+<form method="post" class="cartao cartao-form formulario" id="form-lancamento" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{% firstof request.GET.next request.POST.next '' %}">
+  {{ form.confirmar_duplicado }}
+  {% if form.duplicados %}
+  <div class="aviso-duplicado" role="alert">⚠️ {{ form.non_field_errors.0 }}
+    <ul>{% for d in form.duplicados %}<li>{{ d.titulo }} · {{ d.valor|brl }} · {{ d.data|date:"d/m/Y" }} · lançado por {{ d.autor.nome }}</li>{% endfor %}</ul>
+  </div>
+  {% elif form.non_field_errors %}<div class="aviso aviso-error">{{ form.non_field_errors.0 }}</div>{% endif %}
+
+  <div class="segmentado seg-tipo" role="radiogroup" aria-label="Tipo">
+    {% for r in form.tipo %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}
+  </div>
+
+  <div class="valor-grande campo">
+    <label for="id_valor">Valor</label><br>
+    <span class="moeda">R$</span>{{ form.valor }}
+    {% for e in form.valor.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+  </div>
+
+  <div class="campo">
+    <span class="rotulo">Categoria</span>
+    {% with atual=form.categoria.value|stringformat:"s" %}
+    <div class="chips" data-tipo="despesa">
+      {% for c in categorias_despesa %}<label class="chip" style="--cor: {{ c.cor }}"><input type="radio" name="categoria" value="{{ c.pk }}" {% if atual == c.pk|stringformat:"s" %}checked{% endif %}><span><b>{{ c.icone }}</b>{{ c.nome }}</span></label>{% endfor %}
+    </div>
+    <div class="chips" data-tipo="receita">
+      {% for c in categorias_receita %}<label class="chip" style="--cor: {{ c.cor }}"><input type="radio" name="categoria" value="{{ c.pk }}" {% if atual == c.pk|stringformat:"s" %}checked{% endif %}><span><b>{{ c.icone }}</b>{{ c.nome }}</span></label>{% endfor %}
+    </div>
+    {% endwith %}
+  </div>
+
+  <div class="campo">
+    <label for="id_descricao">Descrição <span class="muito-suave">(opcional)</span></label>
+    {{ form.descricao }}
+  </div>
+
+  <div class="linha-campos">
+    <div class="campo">
+      <label for="id_data" id="rotulo-data">Data</label>{{ form.data }}
+      {% for e in form.data.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="campo" style="align-self:end">
+      <div class="acoes" style="gap:6px">
+        <button type="button" class="botao botao-p" data-data="0">Hoje</button>
+        <button type="button" class="botao botao-p" data-data="-1">Ontem</button>
+      </div>
+    </div>
+  </div>
+
+  {% if form.escopo.field.choices|length > 1 %}
+  <div class="campo">
+    <span class="rotulo">De quem é?</span>
+    <div class="segmentado" role="radiogroup">
+      {% for r in form.escopo %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}
+    </div>
+    <span class="ajuda" id="ajuda-escopo" data-pessoal="{{ escopo_ajuda.pessoal }}" data-familiar="{{ escopo_ajuda.familiar }}" data-compartilhado="{{ escopo_ajuda.compartilhado }}"></span>
+  </div>
+  {% else %}
+  <input type="hidden" name="escopo" value="pessoal">
+  {% endif %}
+
+  {% if form.multi %}
+  <div class="campo" id="bloco-responsavel">
+    <label for="id_responsavel">Responsável <span class="muito-suave">(quem pagou ou recebeu)</span></label>
+    {{ form.responsavel }}
+  </div>
+  {% endif %}
+
+  <div class="campo" id="bloco-participantes">
+    <span class="rotulo">Dividido entre</span>
+    <div class="participantes">{% for c in form.participantes %}<label>{{ c.tag }} {{ c.choice_label }}</label>{% endfor %}</div>
+    {% for e in form.participantes.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+    <span class="ajuda">O valor é dividido igualmente (centavos ajustados). No orçamento da família ele conta uma única vez.</span>
+  </div>
+
+  <details class="mais-opcoes" {% if form.forma_pagamento.value or form.conta_financeira.value or not form.pago.value or form.errors.vencimento or form.errors.data_pagamento or form.observacao.value %}open{% endif %}>
+    <summary>Pagamento, conta/cartão e observação</summary>
+    <div>
+      <div class="campo">
+        <span class="rotulo">Forma de pagamento</span>
+        <div class="chips-forma">{% for r in form.forma_pagamento %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div>
+      </div>
+      {% if form.contas_disponiveis %}
+      <div class="campo"><label for="id_conta_financeira">Conta ou cartão</label>{{ form.conta_financeira }}
+        <span class="ajuda">Compra no cartão: conta no orçamento agora e sai do saldo no vencimento da fatura.</span></div>
+      {% else %}
+      <p class="muito-suave" style="font-size:.8rem;margin:0">Cadastre suas contas e cartões em <a href="{% url 'carteiras' %}">Bancos e cartões</a> para escolhê-los aqui.</p>
+      {% endif %}
+      <div class="pagamento-bloco">
+        <label class="check">{{ form.pago }} <span id="rotulo-pago">Já foi pago</span></label>
+        <div class="campo" id="bloco-vencimento"><label for="id_vencimento">Vencimento</label>{{ form.vencimento }}
+          {% for e in form.vencimento.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+          <span class="ajuda">Enquanto não for pago, entra só na projeção (“quanto ainda podemos gastar”).</span></div>
+        <div class="campo" id="bloco-data-pagamento"><label for="id_data_pagamento">Data do pagamento <span class="muito-suave">(se diferente da data acima)</span></label>{{ form.data_pagamento }}
+          {% for e in form.data_pagamento.errors %}<div class="erro">{{ e }}</div>{% endfor %}</div>
+      </div>
+      <div class="campo"><label for="id_observacao">Observação</label>{{ form.observacao }}</div>
+    </div>
+  </details>
+
+  <div class="form-rodape">
+    <button type="submit" class="botao botao-primario botao-grande">{% if form.duplicados %}Salvar mesmo assim{% else %}Salvar{% endif %}</button>
+    {% if not lancamento %}<button type="submit" name="salvar_outro" value="1" class="botao botao-grande">Salvar e lançar outro</button>{% endif %}
+  </div>
+</form>
+
+{% if lancamento %}
+<div class="cartao cartao-form mt">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <small class="suave">Registrado por {{ lancamento.autor.nome }} em {{ lancamento.criado_em|date:"d/m/Y H:i" }}{% if lancamento.conta_fixa %} · conta fixa {{ lancamento.conta_fixa.nome }}{% endif %}</small>
+    <form method="post" action="{% url 'lancamento_excluir' lancamento.pk %}" class="inline" data-confirmar="Excluir este lançamento?{% if lancamento.ocorrencia_id %} A conta fixa voltará a ficar pendente.{% endif %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{% firstof request.GET.next '' %}">
+      <button class="botao botao-perigo botao-p" type="submit"><svg class="ic"><use href="#i-lixo"/></svg> Excluir</button>
+    </form>
+  </div>
+  {% if historico %}
+  <h3 class="mt">Histórico de alterações</h3>
+  <ul class="historico">
+    {% for h in historico %}<li><strong>{{ h.quando|date:"d/m/Y H:i" }}</strong> · {{ h.membro.nome|default:"—" }} {{ h.acao }}{% if h.detalhes %}<pre>{{ h.detalhes }}</pre>{% endif %}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ contas_json|json_script:"dados-contas" }}{% endblock %}

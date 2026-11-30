@@ -1,0 +1,91 @@
+{% load static %}<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block titulo %}Família em Conta{% endblock %}</title>
+  <meta name="theme-color" content="#2F6B5E">
+  <meta name="description" content="Controle financeiro pessoal e familiar">
+  <link rel="manifest" href="{% url 'manifest' %}">
+  <link rel="icon" href="{% static 'icons/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'icons/apple-touch-icon.png' %}">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Família em Conta">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block corpo_classe %}{% endblock %}">
+{% include "icones.html" %}
+{% if user.is_authenticated and membro %}
+  <aside class="lateral" aria-label="Menu principal">
+    <a class="marca" href="{% url 'painel' %}">
+      <img src="{% static 'icons/favicon.svg' %}" alt="" width="34" height="34">
+      <span>Família<br><strong>em Conta</strong></span>
+    </a>
+    <a class="botao botao-primario lateral-novo" href="{% url 'lancamento_novo' %}?next={{ request.get_full_path|urlencode }}">
+      <svg class="ic"><use href="#i-somar"/></svg> Novo lançamento
+    </a>
+    {% with u=request.resolver_match.url_name %}
+    <nav class="lateral-nav">
+      <a href="{% url 'painel' %}" class="{% if u == 'painel' %}ativo{% endif %}"><svg class="ic"><use href="#i-inicio"/></svg> Início</a>
+      <a href="{% url 'lancamentos' %}" class="{% if u == 'lancamentos' or u == 'lancamento_editar' %}ativo{% endif %}"><svg class="ic"><use href="#i-lista"/></svg> Lançamentos</a>
+      <a href="{% url 'contas' %}" class="{% if u == 'contas' or u == 'conta_nova' or u == 'conta_editar' or u == 'conta_pagar' %}ativo{% endif %}"><svg class="ic"><use href="#i-calendario"/></svg> Contas fixas</a>
+      <a href="{% url 'carteiras' %}" class="{% if u == 'carteiras' or u == 'carteira_nova' or u == 'carteira_editar' %}ativo{% endif %}"><svg class="ic"><use href="#i-banco"/></svg> Bancos e cartões</a>
+      <a href="{% url 'orcamento' %}" class="{% if u == 'orcamento' %}ativo{% endif %}"><svg class="ic"><use href="#i-alvo"/></svg> Orçamento</a>
+      <a href="{% url 'relatorios' %}" class="{% if u == 'relatorios' %}ativo{% endif %}"><svg class="ic"><use href="#i-grafico"/></svg> Relatórios</a>
+      <a href="{% url 'familia' %}" class="{% if u == 'familia' or u == 'membro_editar' %}ativo{% endif %}"><svg class="ic"><use href="#i-familia"/></svg> Família</a>
+      {% if membro.is_admin %}<a href="{% url 'categorias' %}" class="{% if u == 'categorias' or u == 'categoria_editar' or u == 'categoria_nova' %}ativo{% endif %}"><svg class="ic"><use href="#i-etiqueta"/></svg> Categorias</a>{% endif %}
+    </nav>
+    {% endwith %}
+    <div class="lateral-rodape">
+      <a href="{% url 'perfil' %}" class="perfil-mini">
+        <span class="avatar">{{ membro.inicial }}</span>
+        <span><strong>{{ membro.nome }}</strong><small>{{ familia_atual.nome }}</small></span>
+      </a>
+    </div>
+  </aside>
+{% endif %}
+
+<main class="conteudo {% if not user.is_authenticated or not membro %}conteudo-solo{% endif %}">
+  {% if messages %}
+  <div class="avisos" role="status">
+    {% for m in messages %}<div class="aviso aviso-{{ m.tags }}">{{ m }}<button type="button" class="aviso-fechar" aria-label="Fechar">×</button></div>{% endfor %}
+  </div>
+  {% endif %}
+  {% block conteudo %}{% endblock %}
+</main>
+
+{% if user.is_authenticated and membro %}
+  {% with u=request.resolver_match.url_name %}
+  <nav class="barra-inferior" aria-label="Navegação">
+    <a href="{% url 'painel' %}" class="{% if u == 'painel' %}ativo{% endif %}"><svg class="ic"><use href="#i-inicio"/></svg>Início</a>
+    <a href="{% url 'lancamentos' %}" class="{% if u == 'lancamentos' %}ativo{% endif %}"><svg class="ic"><use href="#i-lista"/></svg>Extrato</a>
+    <a href="{% url 'lancamento_novo' %}?next={{ request.get_full_path|urlencode }}" class="fab" aria-label="Novo lançamento"><svg class="ic"><use href="#i-somar"/></svg></a>
+    <a href="{% url 'contas' %}" class="{% if u == 'contas' %}ativo{% endif %}"><svg class="ic"><use href="#i-calendario"/></svg>Contas</a>
+    <button type="button" class="{% if u == 'orcamento' or u == 'relatorios' or u == 'carteiras' or u == 'familia' or u == 'perfil' or u == 'categorias' %}ativo{% endif %}" data-abrir="menu-mais"><svg class="ic"><use href="#i-mais"/></svg>Mais</button>
+  </nav>
+  {% endwith %}
+  <div class="folha" id="menu-mais" hidden>
+    <div class="folha-fundo" data-fechar></div>
+    <div class="folha-painel" role="dialog" aria-label="Mais opções">
+      <div class="folha-alca"></div>
+      <a href="{% url 'orcamento' %}"><svg class="ic"><use href="#i-alvo"/></svg> Orçamento</a>
+      <a href="{% url 'relatorios' %}"><svg class="ic"><use href="#i-grafico"/></svg> Relatórios</a>
+      <a href="{% url 'carteiras' %}"><svg class="ic"><use href="#i-banco"/></svg> Bancos e cartões</a>
+      <a href="{% url 'familia' %}"><svg class="ic"><use href="#i-familia"/></svg> Família e convites</a>
+      {% if membro.is_admin %}<a href="{% url 'categorias' %}"><svg class="ic"><use href="#i-etiqueta"/></svg> Categorias</a>{% endif %}
+      <a href="{% url 'perfil' %}"><svg class="ic"><use href="#i-usuario"/></svg> Meu perfil</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit"><svg class="ic"><use href="#i-sair"/></svg> Sair</button></form>
+    </div>
+  </div>
+{% endif %}
+
+<script src="{% static 'js/app.js' %}" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

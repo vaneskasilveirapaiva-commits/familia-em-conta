@@ -1,0 +1,11 @@
+{% load brl %}<div class="orc-item">
+  <div class="orc-linha">
+    <strong>{{ o.icone }} {{ o.nome }}</strong>
+    <span class="num">{{ o.usado|brl }} de {{ o.limite|brl }}</span>
+  </div>
+  <div class="barra {{ o.nivel }}"><span style="width: {{ o.barra }}%"></span></div>
+  <div class="orc-rodape">
+    <span class="{{ o.nivel }}">{% if o.aviso %}<span class="orc-aviso">{% if o.nivel == 'estourado' %}⛔{% else %}⚠️{% endif %} {{ o.aviso }}</span> · {% endif %}{{ o.pct }}%</span>
+    <span>{% if o.restante >= 0 %}Restam {{ o.restante|brl }}{% else %}<span class="estourado">Passou {{ o.restante|brl|cut:"−" }}</span>{% endif %}</span>
+  </div>
+</div>

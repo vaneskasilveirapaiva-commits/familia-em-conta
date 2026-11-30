@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Categoria · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>{% if categoria %}Editar categoria{% else %}Nova categoria{% endif %}</h1></div>
+<form method="post" class="cartao cartao-form formulario" novalidate>
+  {% csrf_token %}
+  <div class="campo"><span class="rotulo">Tipo</span>
+    <div class="segmentado seg-tipo">{% for r in form.tipo %}<label>{{ r.tag }}<span>{{ r.choice_label }}</span></label>{% endfor %}</div></div>
+  {% include "financas/_campo.html" with f=form.nome %}
+  <div class="linha-campos">
+    <div class="campo"><label for="id_icone">Ícone (emoji)</label>{{ form.icone }}<span class="ajuda">No celular, use o teclado de emojis.</span></div>
+    <div class="campo"><label for="id_cor">Cor</label>{{ form.cor }}</div>
+  </div>
+  <label class="check">{{ form.ativa }} Categoria ativa</label>
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit">Salvar</button><a class="botao botao-grande" href="{% url 'categorias' %}">Cancelar</a></div>
+</form>
+{% endblock %}

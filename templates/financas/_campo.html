@@ -1,0 +1,6 @@
+<div class="campo">
+  {% if f.field.widget.input_type != 'checkbox' %}<label for="{{ f.id_for_label }}">{{ f.label }}{% if not f.field.required %} <span class="muito-suave">(opcional)</span>{% endif %}</label>{% endif %}
+  {{ f }}
+  {% if f.help_text %}<span class="ajuda">{{ f.help_text }}</span>{% endif %}
+  {% for e in f.errors %}<div class="erro">{{ e }}</div>{% endfor %}
+</div>

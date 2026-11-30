@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Permissões de {{ alvo.nome }} · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho"><h1>Permissões de {{ alvo.nome }}</h1></div>
+<form method="post" class="cartao cartao-form formulario">
+  {% csrf_token %}
+  {% include "financas/_campo.html" with f=form.papel %}
+  <div class="dica">Administradores têm acesso a tudo que é familiar e compartilhado. As opções abaixo valem para o perfil Familiar.</div>
+  <div>
+    <label class="check">{{ form.pode_ver_familia }} <span>Ver lançamentos familiares e compartilhados<br><small>Também libera a visão “Família” no painel.</small></span></label>
+    <label class="check">{{ form.pode_lancar_familia }} <span>Registrar lançamentos familiares e compartilhados</span></label>
+    <label class="check">{{ form.pode_ver_orcamento }} <span>Ver o orçamento familiar</span></label>
+    <label class="check">{{ form.pode_ver_contas }} <span>Ver as contas fixas da família</span></label>
+  </div>
+  <div class="form-rodape"><button class="botao botao-primario botao-grande" type="submit">Salvar</button><a class="botao botao-grande" href="{% url 'familia' %}">Cancelar</a></div>
+</form>
+{% if alvo.pk != membro.pk %}
+<div class="cartao cartao-form mt">
+  <h2>Esqueceu a senha?</h2>
+  <p class="suave" style="font-size:.88rem">Gere uma senha provisória para {{ alvo.nome }} e envie para a pessoa.</p>
+  <form method="post" action="{% url 'membro_redefinir_senha' alvo.pk %}" data-confirmar="Gerar uma nova senha para {{ alvo.nome }}? A senha atual deixará de funcionar.">{% csrf_token %}<button class="botao botao-p" type="submit">Gerar senha provisória</button></form>
+</div>
+<form method="post" action="{% url 'membro_remover' alvo.pk %}" class="cartao-form mt" data-confirmar="Remover {{ alvo.nome }} do grupo? A pessoa mantém a conta e leva só os registros pessoais.">
+  {% csrf_token %}<button class="botao botao-perigo botao-p" type="submit">Remover do grupo</button>
+</form>
+{% endif %}
+{% endblock %}

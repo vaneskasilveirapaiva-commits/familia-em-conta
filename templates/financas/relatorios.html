@@ -1,0 +1,94 @@
+{% extends "base.html" %}{% load brl static %}
+{% block titulo %}Relatórios · Família em Conta{% endblock %}
+{% block conteudo %}
+<div class="cabecalho">
+  <h1>Relatórios</h1>
+  <div class="acoes">
+    {% if membro.pode_ver_familia or membro.is_admin %}
+    <div class="alternador" role="tablist" aria-label="Visão">
+      <a href="?{{ query }}&visao=pessoal" class="{% if visao == 'pessoal' %}ativo{% endif %}">Eu</a>
+      <a href="?{{ query }}&visao=familia" class="{% if visao == 'familia' %}ativo{% endif %}">Família</a>
+    </div>
+    {% endif %}
+    <a class="botao botao-p" href="{% url 'exportar' 'xlsx' %}?{{ query }}"><svg class="ic"><use href="#i-baixar"/></svg> Excel</a>
+    <a class="botao botao-p" href="{% url 'exportar' 'csv' %}?{{ query }}"><svg class="ic"><use href="#i-baixar"/></svg> CSV</a>
+  </div>
+</div>
+
+<form method="get" class="cartao filtros-rel">
+  <input type="hidden" name="visao" value="{{ visao }}">
+  <div><label for="id_ano">Ano</label>{{ form.ano }}</div>
+  <div><label for="id_mes">Mês</label>{{ form.mes }}</div>
+  <div><label for="id_categoria">Categoria</label>{{ form.categoria }}</div>
+  <div><label for="id_integrante">Integrante</label>{{ form.integrante }}</div>
+  <div><label for="id_tipo">Movimentação</label>{{ form.tipo }}</div>
+  <div><label for="id_escopo">Pessoal/familiar</label>{{ form.escopo }}</div>
+  <div><button class="botao botao-primario" type="submit" style="width:100%">Aplicar</button></div>
+</form>
+
+<h2 class="mt" style="margin-bottom:10px">{{ periodo }} · {% if visao == 'familia' %}visão da família{% else %}minha visão{% endif %}</h2>
+<section class="indicadores">
+  <div class="indicador ind-receita"><small><i></i>Receitas</small><strong>{{ total_receitas|brl }}</strong></div>
+  <div class="indicador ind-despesa"><small><i></i>Despesas</small><strong>{{ total_despesas|brl }}</strong></div>
+  <div class="indicador ind-saldo"><small><i></i>Receitas − despesas</small><strong class="{% if saldo < 0 %}despesa-cor{% endif %}">{{ saldo|brl }}</strong></div>
+  <div class="indicador"><small>Lançamentos</small><strong>{{ linhas|length }}</strong></div>
+</section>
+
+{% if serie|length > 1 %}
+<section class="cartao">
+  <div class="cartao-cab"><h2>Evolução: receitas × despesas</h2></div>
+  <div class="grafico grafico-alto"><canvas id="grafico-anual"></canvas></div>
+</section>
+{% endif %}
+
+<div class="grade grade-2 mt">
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Gastos por categoria</h2></div>
+    {% if por_categoria_pct %}
+    <table class="tabela"><tbody>{% for nome, total, pct in por_categoria_pct %}<tr><td>{{ nome }}</td><td class="num">{{ pct }}%</td><td class="num">{{ total|brl }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<div class="vazio">Sem despesas no período.</div>{% endif %}
+  </section>
+
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Gastos por integrante</h2></div>
+    {% if por_integrante_pct %}
+    <table class="tabela"><tbody>{% for nome, total, pct in por_integrante_pct %}<tr><td>{{ nome }}</td><td class="num">{{ pct }}%</td><td class="num">{{ total|brl }}</td></tr>{% endfor %}</tbody></table>
+    <p class="muito-suave" style="font-size:.78rem">Pelo responsável; compartilhados divididos entre os participantes.</p>
+    {% else %}<div class="vazio">Sem despesas no período.</div>{% endif %}
+  </section>
+
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Comparativo mensal</h2></div>
+    <div class="rolagem-x"><table class="tabela">
+      <thead><tr><th>Mês</th><th class="num">Receitas</th><th class="num">Despesas</th><th class="num">Saldo</th></tr></thead>
+      <tbody>{% for s in serie %}<tr><td>{{ s.rotulo }}</td><td class="num receita-cor">{{ s.receitas|brl }}</td><td class="num despesa-cor">{{ s.despesas|brl }}</td><td class="num {% if s.saldo < 0 %}despesa-cor{% endif %}">{{ s.saldo|brl }}</td></tr>{% endfor %}</tbody>
+      <tfoot><tr><th>Total</th><th class="num">{{ total_receitas|brl }}</th><th class="num">{{ total_despesas|brl }}</th><th class="num">{{ saldo|brl }}</th></tr></tfoot>
+    </table></div>
+  </section>
+
+  <section class="cartao">
+    <div class="cartao-cab"><h2>Orçamento: planejado × realizado</h2></div>
+    {% if orc %}
+    <div class="grafico"><canvas id="grafico-orc"></canvas></div>
+    <div class="rolagem-x"><table class="tabela mt">
+      <thead><tr><th>Categoria</th><th class="num">Planejado</th><th class="num">Realizado</th><th class="num">Diferença</th><th class="num">%</th></tr></thead>
+      <tbody>{% for o in orc %}<tr><td>{{ o.nome }}</td><td class="num">{{ o.planejado|brl }}</td><td class="num">{{ o.realizado|brl }}</td><td class="num {% if o.diferenca < 0 %}despesa-cor{% endif %}">{{ o.diferenca|brl }}</td><td class="num {% if o.pct >= 100 %}despesa-cor{% elif o.pct >= 80 %}alerta-cor{% endif %}">{{ o.pct }}%</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% if not mes_num %}<p class="muito-suave" style="font-size:.78rem">No ano inteiro, o planejado é o limite mensal × 12.</p>{% endif %}
+    {% else %}<div class="vazio">Nenhum orçamento definido para esta visão.</div>{% endif %}
+  </section>
+</div>
+<p class="muito-suave" style="font-size:.8rem;margin-top:14px">Os relatórios usam a data da compra (competência). Compras no cartão aparecem no mês em que foram feitas.</p>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/chart.umd.min.js' %}" defer></script>
+{{ grafico|json_script:"dados-anual" }}
+{{ grafico_orc|json_script:"dados-orc" }}
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.Chart) return;
+  FC.barras("grafico-anual", JSON.parse(document.getElementById("dados-anual").textContent), true);
+  FC.planejado("grafico-orc", JSON.parse(document.getElementById("dados-orc").textContent));
+});
+</script>
+{% endblock %}

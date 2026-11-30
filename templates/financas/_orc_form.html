@@ -1,0 +1,9 @@
+<details class="mais-opcoes mt">
+  <summary>Definir ou alterar limite</summary>
+  <form method="post" action="{% url 'orcamento_salvar' %}" class="formulario">
+    {% csrf_token %}<input type="hidden" name="alvo" value="{{ alvo }}">
+    <div class="campo"><label>Categoria</label>{{ form.categoria }}</div>
+    <div class="campo"><label>Limite mensal (R$)</label>{{ form.limite }}</div>
+    <button class="botao botao-primario" type="submit">Salvar limite</button>
+  </form>
+</details>

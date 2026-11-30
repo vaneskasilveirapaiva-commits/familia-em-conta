@@ -12,6 +12,16 @@ import dj_database_url
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Configurações do servidor podem ficar num arquivo .env (CHAVE=valor por linha),
+# fora do Git. Variáveis de ambiente reais têm prioridade sobre o arquivo.
+_ENV = BASE_DIR / ".env"
+if _ENV.exists():
+    for _linha in _ENV.read_text(encoding="utf-8").splitlines():
+        _linha = _linha.strip()
+        if _linha and not _linha.startswith("#") and "=" in _linha:
+            _chave, _valor = _linha.split("=", 1)
+            os.environ.setdefault(_chave.strip(), _valor.strip())
+
 
 def _env_list(nome, padrao=""):
     return [v.strip() for v in os.environ.get(nome, padrao).split(",") if v.strip()]
